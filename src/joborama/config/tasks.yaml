@@ -1,0 +1,170 @@
+job_analysis_task:
+  description: >
+    Analyze the job description below.
+
+    JOB DESCRIPTION:
+    {job_description}
+
+    Extract up to 10 distinct criteria, including all important
+    mandatory qualifications. Classify each as Mandatory,
+    Core Responsibility, or Preferred.
+
+    Output only a compact table of criterion, priority, and
+    a short description. Avoid repetition and general commentary.
+  expected_output: >
+    A concise requirements table with no more than 10 criteria.
+  agent: job_analyst
+  output_file: outputs/01_job_analysis.md
+
+candidate_analysis_task:
+  description: >
+    Compare the resume with the job requirements supplied below.
+
+    RESUME:
+    {resume_text}
+
+    JOB REQUIREMENT ANALYSIS:
+    {job_analysis}
+
+    For every distinct criterion in the job analysis, return
+    exactly one JSON object with these fields:
+
+    - criterion: short description of the requirement
+    - priority: Mandatory, Core Responsibility, or Preferred
+    - status: Supported, Partially Supported, Not Evidenced,
+      or Contradicted
+    - evidence: brief explanation citing resume evidence,
+      or explaining why evidence was not found
+
+    Do not omit, merge, duplicate, or invent criteria.
+
+    Return ONLY valid JSON in this format:
+
+    {
+      "criteria": [
+        {
+          "criterion": "Python proficiency",
+          "priority": "Mandatory",
+          "status": "Supported",
+          "evidence": "Python listed in the skills section"
+        }
+      ]
+    }
+
+    Do not calculate an overall score, weighted points,
+    percentages, or score categories. Python will calculate
+    these deterministically after your response.
+
+    Supported requires relevant resume evidence.
+    Partially Supported means there is some relevant evidence
+    but it does not fully establish the requirement.
+    Not Evidenced means the supplied resume does not demonstrate
+    the requirement; it does not prove the candidate lacks it.
+    Contradicted means the supplied information conflicts with
+    the requirement or a claim being assessed.
+
+    Keep evidence descriptions concise. Never invent qualifications.
+  expected_output: >
+    Valid JSON containing one evidence classification for every
+    distinct job requirement, with no overall score or arithmetic.
+  agent: candidate_analyst
+
+
+application_draft_task:
+  description: >
+    Create a concise application pack using the supplied sources.
+
+    ORIGINAL RESUME:
+    {resume_text}
+
+    JOB DESCRIPTION:
+    {job_description}
+
+    CANDIDATE ASSESSMENT:
+    {candidate_analysis}
+
+    REVISION FEEDBACK:
+    {revision_feedback}
+
+    The original resume is the only source of candidate facts.
+    The job description describes the employer's requirements;
+    it is NOT evidence that the candidate has those skills.
+
+    Never invent or infer:
+    - Skills, tools, software or certifications
+    - Education, coursework or qualifications
+    - Projects, internships or employment
+    - Responsibilities, achievements or metrics
+    - Dates, employers or personal information
+
+    Only include facts explicitly supported by the original resume.
+    Preserve project names, technologies and dates accurately.
+    Do not add a skill merely because the job description requests it.
+
+    If a requirement is not supported, do not pretend the candidate
+    meets it. Present genuine transferable skills accurately.
+
+    If revision feedback exists, correct every identified problem
+    using the original resume. Recreate the complete application pack.
+
+    Include:
+    1. Tailored resume, maximum 400 words.
+    2. Cover letter, maximum 180 words.
+    3. Three relevant interview questions with preparation tips.
+
+    Do not repeat the candidate assessment.
+
+  expected_output: >
+    A concise and factually accurate Markdown application pack
+    containing a tailored resume, cover letter and interview questions.
+  agent: application_writer
+  output_file: outputs/03_application_pack.md
+
+
+
+verification_task:
+  description: >
+    Audit the application pack against the ORIGINAL RESUME and
+    the JOB DESCRIPTION.
+
+    ORIGINAL RESUME:
+    {resume_text}
+
+    JOB DESCRIPTION:
+    {job_description}
+
+    APPLICATION PACK:
+    {application_pack}
+
+    Treat the original resume as the source of truth for candidate
+    facts. The job description defines the role requirements; it
+    does not prove that the candidate has those qualifications.
+
+    Check every factual claim in the application, including:
+    - Skills, tools, courses and certifications
+    - Education, employers, dates and experience
+    - Projects, responsibilities and achievements
+    - Contact details and location
+
+    Do not treat interest or self-study as professional experience.
+    Flag claims that are not supported by the resume. Do not assume
+    missing evidence proves a claim is false.
+
+    Also check whether the candidate's stated experience aligns
+    with the job's mandatory requirements.
+
+    Begin with exactly one of these status lines:
+    STATUS: PASS
+    STATUS: NEEDS_REVISION
+
+    Use NEEDS_REVISION if any material factual claim is unsupported
+    or the application misrepresents the candidate's qualifications.
+
+    Give specific findings and corrections in no more than
+    150 words. Do not invent replacement facts.
+
+  expected_output: >
+    A concise verification report under 150 words, beginning
+    with exactly one valid status line.
+  agent: verification_agent
+  output_file: outputs/04_verification_report.md
